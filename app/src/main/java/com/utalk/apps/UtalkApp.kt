@@ -97,10 +97,13 @@ fun UtalkApp() {
                 tab == Tab.HOME -> HomeScreen(completed, dailyGoal, selectedLevel, onContinue = { lessonOpen = true }, onLearn = { tab = Tab.LEARN })
                 tab == Tab.LEARN -> LearnScreen(selectedLevel, onLevel = { selectedLevel = it }, onStart = { lessonOpen = true })
                 tab == Tab.PROGRESS -> ProgressScreen(completed, dailyGoal)
-                else -> ProfileScreen(selectedLevel, dailyGoal, reminder,
+                else -> ProfileScreen(
+                    selectedLevel, dailyGoal, reminder, settings.languageCode,
                     onGoal = { value -> scope.launch { preferences.setDailyGoal(value) } },
                     onReminder = { value -> scope.launch { preferences.setRemindersEnabled(value) } },
-                    onLevel = { value -> scope.launch { preferences.setLearningLevel(value.substringBefore(" · ")) } })
+                    onLevel = { value -> scope.launch { preferences.setLearningLevel(value.substringBefore(" · ")) } },
+                    onLanguage = { value -> scope.launch { preferences.setLanguage(value) } }
+                )
             }
         }
     }
@@ -324,7 +327,7 @@ private fun ProgressScreen(completed: Int, goal: Int) {
 }
 
 @Composable
-private fun ProfileScreen(level: String, goal: Int, reminder: Boolean, onGoal: (Int) -> Unit, onReminder: (Boolean) -> Unit, onLevel: (String) -> Unit) {
+private fun ProfileScreen(level: String, goal: Int, reminder: Boolean, languageCode: String, onGoal: (Int) -> Unit, onReminder: (Boolean) -> Unit, onLevel: (String) -> Unit, onLanguage: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(20.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { Header("Your profile", "Personalise your learning experience") }
         item {
@@ -339,6 +342,19 @@ private fun ProfileScreen(level: String, goal: Int, reminder: Boolean, onGoal: (
             }
         }
         item { SectionTitle("Learning preferences", "Set a routine that works for you") }
+        item {
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("App language", color = Ink, fontWeight = FontWeight.Bold)
+                    listOf("en" to "English", "fa" to "فارسی", "es" to "Español").forEach { (code, label) ->
+                        Row(Modifier.fillMaxWidth().clickable { onLanguage(code) }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(label, modifier = Modifier.weight(1f), color = Ink)
+                            if (languageCode == code) Icon(Icons.Default.CheckCircle, null, tint = Mint)
+                        }
+                    }
+                }
+            }
+        }
         item {
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.padding(16.dp)) {
