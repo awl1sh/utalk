@@ -2,19 +2,39 @@ package com.utalk.apps.data.remote
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.utalk.apps.BuildConfig
 import kotlinx.coroutines.tasks.await
 
 /**
- * Firebase is optional until the owner adds their own google-services.json
- * and enables Email/Password authentication in the Firebase console.
- * No Firebase credentials or service-account secrets belong in source control.
+ * Firebase client configuration is supplied through local Gradle properties or CI
+ * variables. Firebase client identifiers are not server secrets. Never put service
+ * account JSON, admin credentials, or private server keys in the Android app.
  */
 class FirebaseLearningService(context: Context) {
-    private val appConfigured = FirebaseApp.getApps(context.applicationContext).isNotEmpty()
-    private val auth: FirebaseAuth? = if (appConfigured) FirebaseAuth.getInstance() else null
-    private val firestore: FirebaseFirestore? = if (appConfigured) FirebaseFirestore.getInstance() else null
+    private val firebaseApp: FirebaseApp? = run {
+        val appContext = context.applicationContext
+        FirebaseApp.getApps(appContext).firstOrNull() ?: run {
+            val configured = BuildConfig.FIREBASE_API_KEY.isNotBlank() &&
+                BuildConfig.FIREBASE_APP_ID.isNotBlank() &&
+                BuildConfig.FIREBASE_PROJECT_ID.isNotBlank()
+            if (!configured) null else FirebaseApp.initializeApp(
+                appContext,
+                FirebaseOptions.Builder()
+                    .setApiKey(BuildConfig.FIREBASE_API_KEY)
+                    .setApplicationId(BuildConfig.FIREBASE_APP_ID)
+                    .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
+                    .setGcmSenderId(BuildConfig.FIREBASE_MESSAGING_SENDER_ID)
+                    .build(),
+                "utalk"
+            )
+        }
+    }
+
+    private val auth: FirebaseAuth? = firebaseApp?.let { FirebaseAuth.getInstance(it) }
+    private val firestore: FirebaseFirestore? = firebaseApp?.let { FirebaseFirestore.getInstance(it) }
 
     val isConfigured: Boolean get() = auth != null && firestore != null
     val currentUserId: String? get() = auth?.currentUser?.uid
