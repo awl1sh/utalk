@@ -17,6 +17,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.utalk.apps.data.local.LessonProgressEntity
+import com.utalk.apps.data.local.UtalkDatabase
+import com.utalk.apps.data.preferences.UserPreferences
+import com.utalk.apps.data.preferences.UserSettings
+import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF202746)
 private val Muted = Color(0xFF858BA2)
@@ -29,12 +35,23 @@ private enum class Tab(val title: String) { HOME("Home"), LEARN("Learn"), PROGRE
 
 @Composable
 fun UtalkApp() {
+    val context = LocalContext.current
+    val preferences = remember(context) { UserPreferences(context) }
+    val learningDao = remember(context) { UtalkDatabase.getInstance(context).learningDao() }
+    val settings by preferences.settings.collectAsState(initial = UserSettings())
+    val savedLessons by learningDao.observeLessonProgress().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(Tab.HOME) }
     var lessonOpen by remember { mutableStateOf(false) }
-    var completed by remember { mutableIntStateOf(3) }
-    var dailyGoal by remember { mutableIntStateOf(15) }
-    var reminder by remember { mutableStateOf(true) }
-    var selectedLevel by remember { mutableStateOf("A1 · Beginner") }
+    val completed = savedLessons.count { it.completed }
+    val dailyGoal = settings.dailyGoalMinutes
+    val reminder = settings.remindersEnabled
+    val selectedLevel = when (settings.learningLevel) {
+        "A2" -> "A2 · Elementary"
+        "B1" -> "B1 · Intermediate"
+        "B2" -> "B2 · Upper intermediate"
+        else -> "A1 · Beginner"
+    }
 
     Scaffold(
         containerColor = Canvas,
@@ -63,13 +80,27 @@ fun UtalkApp() {
             when {
                 lessonOpen -> LessonScreen(
                     onBack = { lessonOpen = false },
-                    onComplete = { completed++; lessonOpen = false }
+                    onComplete = {
+                        scope.launch {
+                            learningDao.saveLessonProgress(
+                                LessonProgressEntity(
+                                    lessonId = "lesson-${savedLessons.size + 1}",
+                                    courseId = "beginner-core",
+                                    completed = true,
+                                    scorePercent = 100
+                                )
+                            )
+                        }
+                        lessonOpen = false
+                    }
                 )
                 tab == Tab.HOME -> HomeScreen(completed, dailyGoal, selectedLevel, onContinue = { lessonOpen = true }, onLearn = { tab = Tab.LEARN })
                 tab == Tab.LEARN -> LearnScreen(selectedLevel, onLevel = { selectedLevel = it }, onStart = { lessonOpen = true })
                 tab == Tab.PROGRESS -> ProgressScreen(completed, dailyGoal)
                 else -> ProfileScreen(selectedLevel, dailyGoal, reminder,
-                    onGoal = { dailyGoal = it }, onReminder = { reminder = it }, onLevel = { selectedLevel = it })
+                    onGoal = { value -> scope.launch { preferences.setDailyGoal(value) } },
+                    onReminder = { value -> scope.launch { preferences.setRemindersEnabled(value) } },
+                    onLevel = { value -> scope.launch { preferences.setLearningLevel(value.substringBefore(" · ")) } })
             }
         }
     }
