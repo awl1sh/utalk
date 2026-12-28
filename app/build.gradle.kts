@@ -14,7 +14,20 @@ android {
         versionCode = 2
         versionName = "1.1.0"
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    val firebaseApiKey = providers.gradleProperty("FIREBASE_API_KEY").orElse("").get()
+    val firebaseAppId = providers.gradleProperty("FIREBASE_APP_ID").orElse("").get()
+    val firebaseProjectId = providers.gradleProperty("FIREBASE_PROJECT_ID").orElse("").get()
+    val firebaseSenderId = providers.gradleProperty("FIREBASE_MESSAGING_SENDER_ID").orElse("").get()
+    defaultConfig {
+        buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"$firebaseAppId\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$firebaseProjectId\"")
+        buildConfigField("String", "FIREBASE_MESSAGING_SENDER_ID", "\"$firebaseSenderId\"")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
