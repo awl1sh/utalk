@@ -57,4 +57,8 @@ class UserPreferences(private val context: Context) {
     suspend fun setRemindersEnabled(enabled: Boolean) {
         context.utalkDataStore.edit { it[Keys.REMINDERS] = enabled }
     }
+
+    suspend fun setLearningLevel(level: String) {
+        context.utalkDataStore.edit { it[Keys.LEVEL] = level }
+    }
 }
