@@ -1,18 +1,22 @@
 # Utalk Android
 
-A Kotlin + Jetpack Compose language-learning app foundation.
+Kotlin + Jetpack Compose language-learning app foundation.
 
 ## Included
-- Home dashboard with daily goal, learning level, continue-learning card and daily challenge.
-- Learning path with course units.
-- Interactive lesson screen with selectable answers.
-- Progress dashboard with weekly activity and skill progress.
-- Profile settings for daily goal, reminder preference and learning level.
+- Compose learning dashboard, learning path, lesson, progress and profile screens.
+- Persian, English and Spanish language selection in onboarding, with persistent language preference and RTL direction for Persian.
+- Firebase email/password sign-in and registration flow (requires the app owner's Firebase project configuration).
+- Room database for lesson progress and saved vocabulary.
+- DataStore persistence for language, onboarding state, daily goal, reminders and learning level.
+- Firebase Firestore profile sync for authenticated users when configured.
 
 ## Build
 Open this project in Android Studio and run the `app` configuration. JDK 17 is required.
 
-## Implementation notes
-This is a functional UI and local-interaction foundation, not a production AI tutor backend. AI conversation, speech scoring, remote account sync and server-pushed notifications require documented backend endpoints and secure runtime credentials. No API keys or signing keys are included. No VPN engine or VPN configuration is included.
+## Firebase configuration
+See [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Do not commit Firebase service-account credentials, admin keys or private server tokens. The Firebase client identifiers are supplied through user-level Gradle properties or private CI configuration.
 
-The reminder control is currently a preference toggle; actual scheduled delivery and push notification integration are not implemented yet. Dashboard progress values are sample UI data.
+## Current limitations
+The placement test is a starter flow, not a validated adaptive CEFR assessment. The onboarding UI is translated into Persian, English and Spanish; the existing learning dashboard and lesson copy still need complete localization. The vocabulary database layer exists, but vocabulary screens and spaced-repetition scheduling are not yet connected. AI conversation, speech scoring and production backend content management are not implemented.
+
+No VPN engine or VPN configuration is included.
